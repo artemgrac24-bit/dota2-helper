@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Dota 2 Helper</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0d14; color: #fff; text-align: center; padding: 20px; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .card { background: #161923; padding: 40px; border-radius: 20px; border: 1px solid #30364d; width: 90%; max-width: 600px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .logo { width: 80px; height: 80px; margin-bottom: 20px; filter: drop-shadow(0 0 10px #f14136); }
+        h1 { color: #fff; font-size: 36px; letter-spacing: 2px; margin-bottom: 10px; text-transform: uppercase; }
+        p { color: #858b97; margin-bottom: 30px; }
+
+        button { background: linear-gradient(180deg, #ed4b3e 0%, #c53a33 100%); color: #fff; border: none; padding: 15px 35px; margin: 10px; border-radius: 5px; cursor: pointer; font-size: 18px; font-weight: bold; text-transform: uppercase; transition: 0.3s; box-shadow: 0 4px 15px rgba(197, 58, 51, 0.3); }
+        button:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(197, 58, 51, 0.5); filter: brightness(1.2); }
+        
+        .btn-secondary { background: #2d3446; box-shadow: none; border: 1px solid #4a5471; }
+        .btn-secondary:hover { background: #3d465d; border-color: #ffd700; box-shadow: none; }
+
+        .hero-res { position: relative; background: #1f2432; border-radius: 12px; padding: 20px; margin: 20px 0; display: flex; align-items: center; text-align: left; border: 1px solid #333; }
+        .best-hero { border: 2px solid #ffd700; box-shadow: 0 0 20px rgba(255, 215, 0, 0.2); }
+        .best-label { position: absolute; top: -12px; left: 20px; background: #ffd700; color: #000; padding: 2px 10px; font-weight: bold; border-radius: 4px; font-size: 11px; z-index: 10; }
+
+        .hero-img { width: 120px; height: 68px; border-radius: 4px; margin-right: 20px; background: #000; object-fit: cover; }
+        .item-tag { background: #2d3446; padding: 3px 8px; border-radius: 4px; margin-right: 5px; color: #a3d339; font-size: 12px; display: inline-block; margin-top: 5px; border: 1px solid #444; }
+        .diff-tag { color: #858b97; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; display: block; }
+        .percent { color: #a3d339; font-size: 24px; font-weight: bold; margin-left: auto; }
+        .hero-link { color: #fff; text-decoration: none; border-bottom: 1px dashed #ffd700; }
+        .hero-link:hover { color: #ffd700; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="card">
+        <img src="logo.png" class="logo" alt="Dota 2 Logo" onerror="this.src='https://cdn.cloudflare.steamstatic.com'">
+        <h1>Dota2 Helper</h1>
+        <p>Найди своего идеального героя и начни побеждать</p>
+        <button onclick="showQuiz()">Начать опрос</button>
+    </div>
+
+    <div id="quiz-box" class="card" style="display:none;">
+        <h2 id="q-text">Загрузка...</h2>
+        <div id="btn-container"></div>
+    </div>
+
+    <div id="result-box" style="display:none;">
+        <h1 style="color: #ffd700;">РЕЗУЛЬТАТЫ:</h1>
+        <div id="list" style="max-width: 700px; margin: 0 auto;"></div>
+        <button onclick="location.reload()" class="btn-secondary">Начать сначала</button>
+    </div>
+
+<script>
+const heroes = [
+    { name: "Anti-Mage", id: "antimage", db: "https://www.dotabuff.com", t: "late", g: "farm", f: "damage", diff: "easy", items: ["Battle Fury", "Manta", "Abyssal"], counter: "Meepo", customImg: "antimage.png" },
+    { name: "Axe", id: "axe", db: "https://www.dotabuff.com", t: "mid", g: "fight", f: "tank", diff: "easy", items: ["Blink", "Blade Mail", "BKB"], counter: "Ursa", customImg: "axe.png" },
+    { name: "Tinker", id: "tinker", db: "https://www.dotabuff.com", t: "mid", g: "fight", f: "control", diff: "hard", items: ["Blink", "Dagon", "Vyse"], counter: "Night Stalker", customImg: "tinker.png" },
+    { name: "Lycan", id: "lycan", db: "https://www.dotabuff.com", t: "early", g: "push", f: "damage", diff: "medium", items: ["Helm", "AC", "BKB"], counter: "Sven", customImg: "lycan.png" },
+    { name: "Spectre", id: "spectre", db: "https://www.dotabuff.com", t: "late", g: "farm", f: "tank", diff: "easy", items: ["Radiance", "Manta", "Heart"], counter: "Necrophos", customImg: "spectre.png" },
+    { name: "Shadow Shaman", id: "shadow_shaman", db: "https://www.dotabuff.com", t: "early", g: "push", f: "control", diff: "medium", items: ["Lens", "Blink", "Shard"], counter: "Abaddon", customImg: "shadow_shaman.png" },
+    { name: "Pudge", id: "pudge", db: "https://www.dotabuff.com", t: "mid", g: "fight", f: "tank", diff: "medium", items: ["Blink", "Aghanim", "BKB"], counter: "Lifestealer", customImg: "pudge.png" },
+    { name: "Juggernaut", id: "juggernaut", db: "https://www.dotabuff.com", t: "mid", g: "farm", f: "damage", diff: "easy", items: ["Fury", "Manta", "Butterfly"], counter: "Slark", customImg: "juggernaut.png" },
+    { name: "Invoker", id: "invoker", db: "https://www.dotabuff.com", t: "late", g: "fight", f: "control", diff: "hard", items: ["Midas", "Blink", "Scepter"], counter: "Anti-Mage", customImg: "invoker.png" },
+    // НОВЫЕ ГЕРОИ
+    { name: "Meepo", id: "meepo", db: "https://www.dotabuff.com/heroes/meepo", t: "early", g: "farm", f: "damage", diff: "hard", items: ["Diffusal", "Blink", "Scepter"], counter: "Winter Wyvern", customImg: "meepo.png" },
+    { name: "Kez", id: "kez", db: "https://www.dotabuff.com/heroes/kez", t: "mid", g: "fight", f: "damage", diff: "hard", items: ["Falcon Blade", "Manta", "Basher"], counter: "Axe", customImg: "kez.png" },
+    { name: "Earthshaker", id: "earthshaker", db: "https://www.dotabuff.com/heroes/earthshaker", t: "mid", g: "fight", f: "control", diff: "medium", items: ["Blink", "Aghanim", "Refresher"], counter: "Lifestealer", customImg: "earthshaker.png" }
+];
+
+const questions = [
+    { txt: "Когда ты хочешь быть полезен?", k: ["early", "mid", "late"], opt: ["Начало", "Середина", "Лейт"] },
+    { txt: "Что хочешь делать?", k: ["farm", "fight", "push"], opt: ["Фармить", "Драться", "Бить башни"] },
+    { txt: "Твоя роль в драке?", k: ["tank", "control", "damage"], opt: ["Танковать", "Контролить", "Дамажить"] },
+    { txt: "Любишь ли ты прожимать много кнопок?", k: ["easy", "medium", "hard"], opt: ["Не люблю сложностей", "Средняя сложность", "Я пианист!"] }
+];
+
+let step = 0;
+let answers = [];
+
+function showQuiz() {
+    document.getElementById("start-screen").style.display = "none";
+    document.getElementById("quiz-box").style.display = "inline-block";
+    renderQuestion();
+}
+
+function renderQuestion() {
+    let q = questions[step];
+    document.getElementById("q-text").innerText = q.txt;
+    let box = document.getElementById("btn-container");
+    box.innerHTML = "";
+    q.opt.forEach((name, i) => {
+        let b = document.createElement("button");
+        b.innerText = name;
+        b.onclick = () => {
+            answers.push(q.k[i]);
+            step++;
+            if(step < questions.length) renderQuestion(); else finish();
+        };
+        box.appendChild(b);
+    });
+}
+
+function finish() {
+    document.getElementById("quiz-box").style.display = "none";
+    document.getElementById("result-box").style.display = "block";
+    
+    let scored = heroes.map(h => {
+        let s = 0;
+        if(h.t === answers[0]) s++;
+        if(h.g === answers[1]) s++;
+        if(h.f === answers[2]) s++;
+        if(h.diff === answers[3]) s++;
+        return { ...h, p: Math.round((s/4)*100) };
+    }).sort((a,b) => b.p - a.p);
+    
+    let resList = document.getElementById("list");
+    resList.innerHTML = "";
+    scored.slice(0, 3).forEach((h, i) => {
+        let best = i === 0;
+        let img = h.customImg ? h.customImg : `https://cdn.cloudflare.steamstatic.com{h.id}.png`;
+        let itms = h.items.map(it => `<span class="item-tag">${it}</span>`).join("");
+        
+        const timeLab = {early: "Начало", mid: "Середина", late: "Лейт"};
+        const goalLab = {farm: "Фарм", fight: "Драка", push: "Пуш"};
+        const fightLab = {tank: "Танк", control: "Контроль", damage: "Урон"};
+        const diffLab = {easy: "Легко", medium: "Средне", hard: "Сложно"};
+
+        resList.innerHTML += `
+            <div class="hero-res ${best ? 'best-hero' : ''}">
+                ${best ? '<div class="best-label">ЛУЧШИЙ ГЕРОЙ ПО ОПРОСУ:</div>' : ''}
+                <img src="${img}" class="hero-img" onerror="this.src='https://via.placeholder.com'">
+                <div>
+                    <span class="diff-tag">
+                        Сложность: ${diffLab[h.diff]} | ${goalLab[h.g]} | ${timeLab[h.t]} | ${fightLab[h.f]}
+                    </span>
+                    <strong style="font-size: 20px;"><a href="${h.db}" target="_blank" class="hero-link">${h.name}</a></strong>
+                    <div style="margin:5px 0;">${itms}</div>
+                    <div style="font-size:12px; color:#ff5555;">Против: ${h.counter}</div>
+                </div>
+                <div class="percent">${h.p}%</div>
+            </div>`;
+    });
+}
+</script>
+</body>
+</html>
+
+
